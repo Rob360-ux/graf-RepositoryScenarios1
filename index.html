@@ -54,13 +54,11 @@
                 const container = document.createElement( 'div' );
                 document.body.appendChild( container );
 
-                // --- CÁMARA ---
                 camera = new THREE.PerspectiveCamera( 45, window.innerWidth / window.innerHeight, 1, 2000 );
                 camera.position.set( 100, 200, 300 );
 
                 scene = new THREE.Scene();
 
-                // --- ILUMINACIÓN ADICIONAL ---
                 const hemiLight = new THREE.HemisphereLight( 0xffffff, 0x444444, 3 );
                 hemiLight.position.set( 0, 200, 0 );
                 scene.add( hemiLight );
@@ -70,9 +68,9 @@
                 dirLight.castShadow = true;
                 scene.add( dirLight );
 
-                // --- PISO CON TEXTURA (Punto 4) ---
+                // --- 1. RUTA DE LA TEXTURA DEL PISO ---
                 const textureLoader = new THREE.TextureLoader();
-                const floorDiff = textureLoader.load('jsm/textures/plumas.jpg'); // Reemplaza con tu archivo
+                const floorDiff = textureLoader.load('./examples/jsm/textures/plumas.jpg'); // <--- CAMBIO AQUÍ (se agregó ./)
                 floorDiff.wrapS = floorDiff.wrapT = THREE.RepeatWrapping;
                 floorDiff.repeat.set(15, 15);
 
@@ -89,50 +87,45 @@
                 grid.material.transparent = true;
                 scene.add( grid );
 
-                // --- RENDERER ---
                 renderer = new THREE.WebGLRenderer( { antialias: true } );
                 renderer.setPixelRatio( window.devicePixelRatio );
                 renderer.setSize( window.innerWidth, window.innerHeight );
                 renderer.setAnimationLoop( animate );
                 renderer.shadowMap.enabled = true;
-                renderer.toneMapping = THREE.ACESFilmicToneMapping; // Mejora visual para HDR
+                renderer.toneMapping = THREE.ACESFilmicToneMapping;
                 container.appendChild( renderer.domElement );
 
-                // --- CONTROLES ---
                 const controls = new OrbitControls( camera, renderer.domElement );
                 controls.target.set( 0, 100, 0 );
                 controls.update();
 
-                // --- AMBIENTE HDR (Punto 1) ---
+                // --- 2. RUTA DEL AMBIENTE HDR ---
                 const rgbeLoader = new RGBELoader();
-                rgbeLoader.load('models/rgbe/fondo.hdr', function (texture) { // Reemplaza con tu .hdr
+                rgbeLoader.load('./examples/models/rgbe/fondo.hdr', function (texture) { // <--- CAMBIO AQUÍ (se agregó ./)
                     texture.mapping = THREE.EquirectangularReflectionMapping;
                     scene.background = texture;
                     scene.environment = texture;
                 });
 
-                // --- AUDIO (Punto 3) ---
+                // --- 3. RUTA DEL AUDIO ---
                 const listener = new THREE.AudioListener();
                 camera.add(listener);
 
                 const sound = new THREE.Audio(listener);
                 const audioLoader = new THREE.AudioLoader();
-                audioLoader.load('models/rgbe/sonido.mp3', function (buffer) { // Reemplaza con tu .mp3
+                audioLoader.load('./examples/models/rgbe/sonido.mp3', function (buffer) { // <--- CAMBIO AQUÍ (se agregó ./)
                     sound.setBuffer(buffer);
                     sound.setLoop(true);
                     sound.setVolume(0.5);
                 });
 
-                // Desbloqueo de audio por interacción del usuario
                 window.addEventListener('click', () => {
                     if (sound.buffer && !sound.isPlaying) sound.play();
                 });
 
-                // --- CARGA DE MODELO FBX ---
                 const loader = new FBXLoader( manager );
                 loadAsset( params.asset, loader );
 
-                // --- GUI ---
                 const gui = new GUI();
                 gui.add( params, 'asset', assets ).onChange( (v) => loadAsset(v, loader) );
                 guiMorphsFolder = gui.addFolder( 'Morphs' ).hide();
@@ -144,7 +137,8 @@
             }
 
             function loadAsset( asset, loader ) {
-                loader.load( 'models/fbx/' + asset + '.fbx', function ( group ) {
+                // --- 4. RUTA DE LOS MODELOS FBX ---
+                loader.load( './examples/models/fbx/' + asset + '.fbx', function ( group ) { // <--- CAMBIO AQUÍ (se agregó ./)
                     if ( object ) {
                         object.traverse( child => {
                             if ( child.geometry ) child.geometry.dispose();
@@ -158,7 +152,6 @@
 
                     object = group;
 
-                    // Animación
                     if ( object.animations && object.animations.length ) {
                         mixer = new THREE.AnimationMixer( object );
                         const action = mixer.clipAction( object.animations[ 0 ] );
@@ -172,8 +165,6 @@
 
                     object.traverse( function ( child ) {
                         if ( child.isMesh ) {
-                            // Punto 2: Se respetan las texturas originales del FBX 
-                            // Solo ajustamos propiedades para que reaccione al HDR
                             child.castShadow = true;
                             child.receiveShadow = true;
                             
